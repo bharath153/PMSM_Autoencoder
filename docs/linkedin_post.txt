@@ -1,0 +1,33 @@
+HOOK:
+🧲 When a permanent magnet motor loses its magnetism — it fails. This autoencoder detects it early, from the current waveform alone.
+
+POST:
+Partial demagnetization is one of the most insidious faults in PMSM motors used in EV traction drives (Tesla Model 3, BMW i4, Rivian R1T). It doesn't cause immediate failure — it causes slow, silent efficiency loss and torque ripple increase until the motor eventually fails unexpectedly.
+
+In this project, I built an autoencoder-based anomaly detector that:
+🔵 Trains ONLY on healthy 3-phase current signatures
+🔵 Learns the healthy current manifold via a 32-neuron bottleneck
+🔵 Flags demagnetization when reconstruction error exceeds a threshold
+
+Why autoencoders for motor fault detection?
+→ Unsupervised — you only need healthy data for training
+→ No assumption about fault type
+→ Sensitive to subtle waveform distortions (2nd harmonic injection from demag)
+
+Results:
+✅ ROC-AUC = 1.000
+✅ 95% detection at ~12% demagnetization level
+✅ Scales with fault severity
+
+This approach applies to: EV traction motors, industrial servo drives, wind turbine generators.
+
+🔗 Full implementation + detection curves on GitHub (link in comments)
+
+HASHTAGS:
+#PMSM #ElectricMotors #AnomalyDetection #Autoencoder #MachineLearning #EV #Prognostics #MotorHealth #OpenToWork
+
+---
+IMAGE SUGGESTION:
+Use `plots/fig1_*.png` (performance chart) as the main LinkedIn image.
+Optionally combine fig1 + fig4 into a 2-panel image using any image editor.
+Keep image width > 1200px for best display in feed.
