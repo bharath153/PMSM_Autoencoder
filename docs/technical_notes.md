@@ -1,23 +1,36 @@
-# Technical Notes — PMSM Demagnetization Fault Detector — Autoencoder
+# Technical Notes — PMSM Demagnetization Autoencoder
 
-## Data Generation Methodology
-The synthetic dataset is constructed using physics-informed equations that capture the dominant engineering relationships in Electric Motor Health Monitoring. While synthetic, the data distributions and feature interactions are calibrated to match published literature values.
+## Purpose
 
-## Model Selection Rationale
-**Deep Autoencoder (128→32→128 bottleneck)** was chosen for the following reasons:
-- Appropriate for the dataset size and feature structure
-- Validated performance on similar engineering regression/classification tasks in literature
-- Interpretable outputs compatible with engineering design workflows
+This repository demonstrates reconstruction-error anomaly detection for partial PMSM demagnetization.
 
-## Hyperparameter Tuning
-Where applicable, hyperparameters were tuned via cross-validated grid or random search. Final parameters are documented in the main script.
+## Synthetic Signals
 
-## Known Limitations
-1. Synthetic data does not capture all real-world noise and sensor artefacts
-2. Model is validated within the training design space (interpolation); extrapolation should be treated with caution
-3. For production deployment, re-training on real experimental data is required
+Healthy samples are balanced synthetic three-phase currents with added noise.
 
-## References
-- Forrester, A.I.J., Sóbester, A., Keane, A.J. (2008). *Engineering Design via Surrogate Modelling: A Practical Guide*. Wiley.
-- Scikit-learn: Pedregosa et al. (2011). Journal of Machine Learning Research, 12, 2825-2830.
-- Domain-specific references are noted inline in the main script.
+Fault samples introduce:
+- current-magnitude reduction;
+- harmonic distortion;
+- varying demagnetization severity.
+
+## Model
+
+A scikit-learn `MLPRegressor` is trained as an autoencoder on healthy samples only.
+
+Architecture:
+
+```text
+Input → 128 → 32 → 128 → Reconstruction
+```
+
+The anomaly score is mean squared reconstruction error.
+
+## Thresholding
+
+A ROC curve is built from healthy and fault reconstruction errors. The operating threshold is selected using Youden's J statistic.
+
+## Limitations
+
+The synthetic fault model makes healthy and fault classes relatively separable, so very high ROC-AUC or accuracy should not be interpreted as measured-machine performance.
+
+Real validation would require inverter/motor current data over varying speed, load, temperature, sensor noise and fault severity.
