@@ -1,116 +1,73 @@
-# PMSM Demagnetization Fault Detector — Autoencoder
+# PMSM Demagnetization Fault Detection — Autoencoder
 
-> **Anomaly detection in permanent magnet motors via reconstruction error**
+> Reconstruction-error anomaly detection from synthetic three-phase current signatures
 
-[![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3-orange.svg)](https://scikit-learn.org/)
-[![Domain](https://img.shields.io/badge/Domain-Electric%20Motor%20Health%20Monitoring-green.svg)]()
-[![Model](https://img.shields.io/badge/Model-Deep%20Autoencoder%20128→32→128%20bottleneck-purple.svg)]()
+## Overview
 
----
+This project demonstrates anomaly detection for partial demagnetization in a Permanent Magnet Synchronous Motor (PMSM).
 
-## 🎯 Project Overview
+The workflow:
+- generates synthetic healthy and demagnetized three-phase current signatures;
+- standardizes the flattened current vectors;
+- trains an autoencoder **only on healthy samples**;
+- uses reconstruction MSE as the anomaly score;
+- selects a decision threshold from the ROC curve;
+- evaluates detection probability as demagnetization severity increases.
 
-| Item | Detail |
-|------|--------|
-| **Domain** | Electric Motor Health Monitoring |
-| **ML Model** | Deep Autoencoder (128→32→128 bottleneck) |
-| **Key Metric** | ROC-AUC = 1.000 | Accuracy = 100% |
-| **Tech Stack** | Python · scikit-learn · MLPRegressor · Autoencoder · ROC-AUC · NumPy · Matplotlib |
+## Autoencoder
 
----
+The implementation uses scikit-learn's `MLPRegressor` as a feed-forward autoencoder:
 
-## 🧠 Problem Statement
-
-Anomaly detection in permanent magnet motors via reconstruction error. In engineering design, expensive simulations (FEA, CFD, dyno tests) limit the number of configurations that can be evaluated. Machine learning surrogates and classifiers allow rapid exploration of large design spaces, enabling smarter, faster engineering decisions.
-
----
-
-## 📁 Repository Structure
-
-```
-P09_PMSM_Autoencoder/
-├── src/
-│   └── train_autoencoder.py          # Main training & evaluation script
-├── plots/
-│   ├── fig1_*.png              # Performance plots
-│   ├── fig2_*.png              # Analysis plots
-│   ├── fig3_*.png
-│   └── fig4_*.png
-├── docs/
-│   └── technical_notes.md      # Extended methodology notes
-├── metrics.json                 # Saved evaluation metrics
-├── requirements.txt
-├── .gitignore
-└── README.md
+```text
+Input → 128 → 32 → 128 → Reconstruction
 ```
 
----
+The 32-unit hidden layer acts as the bottleneck representation.
 
-## 🚀 Quick Start
+## Data Scope
 
-### 1. Clone & install
+All current signals are **synthetic and generated in code**. Healthy currents use balanced three-phase sinusoidal signals with noise; fault cases introduce magnitude reduction and harmonic distortion.
+
+The project demonstrates the anomaly-detection methodology. It is not validated on dynamometer, inverter or vehicle measurements.
+
+## Evaluation
+
+Saved outputs include:
+- healthy vs. demagnetized current signatures;
+- reconstruction-error distributions;
+- ROC curve and threshold;
+- detection probability vs. fault severity;
+- ROC-AUC and accuracy in `metrics.json`.
+
+Perfect or near-perfect scores should be interpreted in the context of the deliberately structured synthetic dataset.
+
+## Run
+
 ```bash
-git clone https://github.com/YOUR_USERNAME/P09_PMSM_Autoencoder.git
-cd P09_PMSM_Autoencoder
+git clone https://github.com/bharath153/PMSM_Autoencoder.git
+cd PMSM_Autoencoder
 pip install -r requirements.txt
-```
-
-### 2. Run the model
-```bash
 python src/train_autoencoder.py
 ```
 
-### 3. View results
-All plots are saved to `plots/`. Metrics are saved to `metrics.json`.
+## Repository Structure
 
----
+```text
+PMSM_Autoencoder/
+├── src/
+│   └── train_autoencoder.py
+├── plots/
+├── docs/
+├── metrics.json
+├── requirements.txt
+└── README.md
+```
 
-## 📊 Results & Visualizations
+## Possible Extensions
 
-### Model Performance
-**ROC-AUC = 1.000 | Accuracy = 100%**
-
-| Figure | Description |
-|--------|-------------|
-| `fig1_*` | Predicted vs Actual / Confusion Matrix |
-| `fig2_*` | Feature Importance / Anomaly Scores |
-| `fig3_*` | Learning Curve / ROC Curve |
-| `fig4_*` | Design Space / Parametric Study |
-
----
-
-## 🔬 Methodology
-
-### Data Generation
-Synthetic data is generated using physics-informed equations derived from engineering fundamentals. The data generation pipeline mimics real experimental/simulation data to demonstrate production-grade methodology.
-
-### Model Architecture
-`Deep Autoencoder (128→32→128 bottleneck)` — selected based on dataset characteristics (size, feature type, required uncertainty quantification).
-
-### Validation Strategy
-- 80/20 train-test split with fixed random seed
-- 5-fold cross-validation for robust metric estimation
-- Held-out test set never used during hyperparameter tuning
-
----
-
-## 📚 References & Further Reading
-
-- Forrester, A., Sóbester, A., & Keane, A. (2008). *Engineering Design via Surrogate Modelling*. Wiley.
-- Scikit-learn documentation: [https://scikit-learn.org](https://scikit-learn.org)
-- Relevant SAE/IEEE papers cited in `docs/technical_notes.md`
-
----
-
-## 👤 Author
-
-**Bharath Kanaiah Parthiban**  
-M.Sc. Automotive Engineering — Politecnico di Torino (2025)  
-Thesis: *Computational Intelligence for the Design of Electric Machines*  
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-blue)](https://linkedin.com/in/YOUR_PROFILE)
-[![GitHub](https://img.shields.io/badge/GitHub-Follow-black)](https://github.com/YOUR_USERNAME)
-
----
-
+- measured current data;
+- varying speed/load operating points;
+- inverter non-idealities and harmonics;
+- domain-shift testing;
+- comparison with one-class SVM or isolation forest;
+- calibrated detection thresholds for deployment.
