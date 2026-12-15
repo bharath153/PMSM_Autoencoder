@@ -32,6 +32,10 @@ The project demonstrates the anomaly-detection methodology. It is not validated 
 
 ## Evaluation
 
+![Synthetic current signatures](plots/fig1_current_signals.png)
+
+[ROC curve](plots/fig3_roc_curve.png) · [Detection versus severity](plots/fig4_detection_vs_severity.png)
+
 Saved outputs include:
 - healthy vs. demagnetized current signatures;
 - reconstruction-error distributions;
