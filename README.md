@@ -1,77 +1,37 @@
-# PMSM Demagnetization Fault Detection — Autoencoder
+# PMSM Demagnetization Detection
 
-> Reconstruction-error anomaly detection from synthetic three-phase current signatures
-
-## Overview
-
-This project demonstrates anomaly detection for partial demagnetization in a Permanent Magnet Synchronous Motor (PMSM).
-
-The workflow:
-- generates synthetic healthy and demagnetized three-phase current signatures;
-- standardizes the flattened current vectors;
-- trains an autoencoder **only on healthy samples**;
-- uses reconstruction MSE as the anomaly score;
-- selects a decision threshold from the ROC curve;
-- evaluates detection probability as demagnetization severity increases.
-
-## Autoencoder
-
-The implementation uses scikit-learn's `MLPRegressor` as a feed-forward autoencoder:
-
-```text
-Input → 128 → 32 → 128 → Reconstruction
-```
-
-The 32-unit hidden layer acts as the bottleneck representation.
-
-## Data Scope
-
-All current signals are **synthetic and generated in code**. Healthy currents use balanced three-phase sinusoidal signals with noise; fault cases introduce magnitude reduction and harmonic distortion.
-
-The project demonstrates the anomaly-detection methodology. It is not validated on dynamometer, inverter or vehicle measurements.
+Train an MLP autoencoder on healthy synthetic currents. Fit the scaler on training data and choose the reconstruction-error threshold using separate validation samples.
 
 ## Evaluation
 
-![Synthetic current signatures](plots/fig1_current_signals.png)
+The final ROC-AUC and accuracy use unseen healthy and faulty test samples. The severity plot evaluates the fixed validation threshold on newly generated samples.
 
-[ROC curve](plots/fig3_roc_curve.png) · [Detection versus severity](plots/fig4_detection_vs_severity.png)
+## Scope
 
-Saved outputs include:
-- healthy vs. demagnetized current signatures;
-- reconstruction-error distributions;
-- ROC curve and threshold;
-- detection probability vs. fault severity;
-- ROC-AUC and accuracy in `metrics.json`.
+The synthetic signatures are deliberately structured and use one rated operating point. Perfect test scores do not establish detection performance on measured motors.
 
-Perfect or near-perfect scores should be interpreted in the context of the deliberately structured synthetic dataset.
+## Saved results
+
+The script writes [metrics.json](metrics.json) and figures in [plots](plots/).
+
+| Metric | Value |
+|---|---|
+| test_ROC_AUC | 1.0 |
+| test_accuracy | 1.0 |
+| validation_threshold | 16.43874227 |
+| test_samples_per_class | 100 |
+
+[Figure 1](plots/fig1_current_signals.png) · [Figure 2](plots/fig2_anomaly_scores.png) · [Figure 3](plots/fig3_roc_curve.png) · [Figure 4](plots/fig4_detection_vs_severity.png)
 
 ## Run
 
-```bash
-git clone https://github.com/bharath153/PMSM_Autoencoder.git
-cd PMSM_Autoencoder
-pip install -r requirements.txt
+~~~bash
+python -m pip install -r requirements.txt
 python src/train_autoencoder.py
-```
+~~~
 
-## Repository Structure
+Run from the repository root. Results use fixed random seeds. Numerical results can vary across library versions.
 
-```text
-PMSM_Autoencoder/
-├── src/
-│   └── train_autoencoder.py
-├── plots/
-├── docs/
-├── metrics.json
-├── requirements.txt
-└── README.md
-```
+## Notes
 
-## Possible Extensions
-
-- measured current data;
-- varying speed/load operating points;
-- inverter non-idealities and harmonics;
-- domain-shift testing;
-- comparison with one-class SVM or isolation forest;
-- calibrated detection thresholds for deployment.
+[Technical notes](docs/technical_notes.md) · [Interview questions](docs/qna.md)

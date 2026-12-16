@@ -1,5 +1,6 @@
 {
-  "ROC_AUC": 1.0,
-  "Accuracy": 1.0,
-  "Threshold": 15.38245
+  "test_ROC_AUC": 1.0,
+  "test_accuracy": 1.0,
+  "validation_threshold": 16.43874227,
+  "test_samples_per_class": 100
 }

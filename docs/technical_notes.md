@@ -1,36 +1,13 @@
-# Technical Notes — PMSM Demagnetization Autoencoder
+# PMSM Demagnetization Detection — Technical notes
 
-## Purpose
+## Method
 
-This repository demonstrates reconstruction-error anomaly detection for partial PMSM demagnetization.
+Train an MLP autoencoder on healthy synthetic currents. Fit the scaler on training data and choose the reconstruction-error threshold using separate validation samples.
 
-## Synthetic Signals
+## Evaluation
 
-Healthy samples are balanced synthetic three-phase currents with added noise.
-
-Fault samples introduce:
-- current-magnitude reduction;
-- harmonic distortion;
-- varying demagnetization severity.
-
-## Model
-
-A scikit-learn `MLPRegressor` is trained as an autoencoder on healthy samples only.
-
-Architecture:
-
-```text
-Input → 128 → 32 → 128 → Reconstruction
-```
-
-The anomaly score is mean squared reconstruction error.
-
-## Thresholding
-
-A ROC curve is built from healthy and fault reconstruction errors. The operating threshold is selected using Youden's J statistic.
+The final ROC-AUC and accuracy use unseen healthy and faulty test samples. The severity plot evaluates the fixed validation threshold on newly generated samples.
 
 ## Limitations
 
-The synthetic fault model makes healthy and fault classes relatively separable, so very high ROC-AUC or accuracy should not be interpreted as measured-machine performance.
-
-Real validation would require inverter/motor current data over varying speed, load, temperature, sensor noise and fault severity.
+The synthetic signatures are deliberately structured and use one rated operating point. Perfect test scores do not establish detection performance on measured motors.

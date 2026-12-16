@@ -49,44 +49,41 @@ X_fault    = np.array([pmsm_fault(t_seg, demag_level=np.random.uniform(0.1,0.5))
                        for _ in range(N_PER)])
 print(f"Healthy shape: {X_healthy.shape}, Fault shape: {X_fault.shape}")
 
-scaler = StandardScaler()
-X_h_sc = scaler.fit_transform(X_healthy)
-X_f_sc = scaler.transform(X_fault)
+# Split each class before fitting any preprocessing. Faults are used only
+# for threshold selection and the independent final evaluation.
+split_train, split_val = int(.6 * N_PER), int(.8 * N_PER)
+scaler = StandardScaler().fit(X_healthy[:split_train])
+X_train = scaler.transform(X_healthy[:split_train])
+X_h_val = scaler.transform(X_healthy[split_train:split_val])
+X_f_val = scaler.transform(X_fault[split_train:split_val])
+X_h_test = scaler.transform(X_healthy[split_val:])
+X_f_test = scaler.transform(X_fault[split_val:])
 
-# Train autoencoder ONLY on healthy data
-split = int(0.8 * N_PER)
-X_train = X_h_sc[:split]
-X_val   = X_h_sc[split:]
-
-ae = MLPRegressor(
-    hidden_layer_sizes=(128, 32, 128),  # bottleneck at 32
-    activation='relu', solver='adam',
-    learning_rate_init=0.001, max_iter=300,
-    random_state=42, early_stopping=True, validation_fraction=0.1
-)
+ae = MLPRegressor(hidden_layer_sizes=(128, 32, 128), activation="relu",
+                  solver="adam", learning_rate_init=.001, max_iter=300,
+                  random_state=42, early_stopping=True, validation_fraction=.1)
 ae.fit(X_train, X_train)
 
-# Reconstruction error = anomaly score
-def recon_error(X): return np.mean((X - ae.predict(X))**2, axis=1)
-err_healthy = recon_error(X_h_sc)
-err_fault   = recon_error(X_f_sc)
+def recon_error(X):
+    return np.mean((X - ae.predict(X)) ** 2, axis=1)
 
-# ROC
-labels_all = np.concatenate([np.zeros(N_PER), np.ones(N_PER)])
+val_scores = np.concatenate([recon_error(X_h_val), recon_error(X_f_val)])
+val_labels = np.repeat([0, 1], [len(X_h_val), len(X_f_val)])
+val_fpr, val_tpr, thresholds = roc_curve(val_labels, val_scores)
+finite = np.flatnonzero(np.isfinite(thresholds))
+opt_thresh = thresholds[finite[np.argmax((val_tpr - val_fpr)[finite])]]
+
+err_healthy, err_fault = recon_error(X_h_test), recon_error(X_f_test)
+labels_all = np.repeat([0, 1], [len(err_healthy), len(err_fault)])
 scores_all = np.concatenate([err_healthy, err_fault])
-fpr, tpr, thresh = roc_curve(labels_all, scores_all)
+fpr, tpr, _ = roc_curve(labels_all, scores_all)
 roc_auc = auc(fpr, tpr)
-print(f"ROC-AUC = {roc_auc:.4f}")
-
-# Optimal threshold (Youden's J)
-j_stat = tpr - fpr
-opt_thresh = thresh[np.argmax(j_stat)]
-y_pred_bin = (scores_all >= opt_thresh).astype(int)
-acc = (y_pred_bin == labels_all).mean()
-print(f"Threshold={opt_thresh:.5f}, Accuracy={acc:.4f}")
-json.dump({"ROC_AUC": round(roc_auc,4), "Accuracy": round(acc,4),
-           "Threshold": round(float(opt_thresh),5)},
-          open(os.path.join(PLOT_DIR,'..','metrics.json'),'w'), indent=2)
+acc = np.mean((scores_all >= opt_thresh) == labels_all)
+print(f"Independent test ROC-AUC={roc_auc:.4f}, accuracy={acc:.4f}")
+json.dump({"test_ROC_AUC": round(float(roc_auc), 4), "test_accuracy": round(float(acc), 4),
+           "validation_threshold": round(float(opt_thresh), 8),
+           "test_samples_per_class": len(err_healthy)},
+          open(os.path.join(PLOT_DIR, "..", "metrics.json"), "w"), indent=2)
 
 # Fig 1 — Healthy vs Faulty current signal (Phase A)
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
@@ -121,10 +118,12 @@ plt.close(); print("Saved fig2")
 
 # Fig 3 — ROC Curve
 fig, ax = plt.subplots(figsize=(7, 6))
-ax.plot(fpr, tpr, color='#7B1FA2', lw=2.5, label=f'Autoencoder (AUC = {roc_auc:.4f})')
+ax.plot(fpr, tpr, color='#7B1FA2', lw=2.5, label=f'Held-out test (AUC = {roc_auc:.4f})')
 ax.plot([0,1],[0,1],'k--',lw=1.2, label='Random Classifier')
-ax.scatter([fpr[np.argmax(j_stat)]], [tpr[np.argmax(j_stat)]],
-           color='red', s=120, zorder=5, label='Optimal Threshold')
+test_fpr = np.mean(err_healthy >= opt_thresh)
+test_tpr = np.mean(err_fault >= opt_thresh)
+ax.scatter([test_fpr], [test_tpr],
+           color='red', s=120, zorder=5, label='Validation-selected threshold')
 ax.set_xlabel('False Positive Rate', fontsize=11); ax.set_ylabel('True Positive Rate', fontsize=11)
 ax.set_title('ROC Curve — PMSM Demagnetization Detector', fontsize=13, fontweight='bold')
 ax.legend(); plt.tight_layout()
